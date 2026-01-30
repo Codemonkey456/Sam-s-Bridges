@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Sam's Bridges</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+```
+    body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #000;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        touch-action: none;
+        position: fixed;
+    }
+    
+    #gameContainer {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        background: linear-gradient(to bottom, #1e3a5f 0%, #2d5a7b 100%);
+    }
+    
+    #header {
+        background: rgba(0, 0, 0, 0.7);
+        padding: 12px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 10;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+    }
+    
+    #stats {
+        display: flex;
+        gap: 20px;
+    }
+    
+    #gameCanvas {
+        flex: 1;
+        display: block;
+        width: 100%;
+        touch-action: none;
+    }
+    
+    #startScreen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(30, 58, 95, 0.95) 0%, rgba(45, 90, 123, 0.95) 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        padding: 20px;
+    }
+    
+    #startScreen h1 {
+        color: #fff;
+        font-size: 48px;
+        margin-bottom: 20px;
+        text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+    }
+    
+    #startScreen p {
+        color: #fff;
+        font-size: 18px;
+        text-align: center;
+        line-height: 1.6;
+        margin-bottom: 30px;
+        max-width: 90%;
+    }
+    
+    .btn {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border: none;
+        padding: 18px 50px;
+        font-size: 22px;
+        border-radius: 50px;
+        font-weight: bold;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        -webkit-appearance: none;
+        cursor: pointer;
+    }
+    
+    .btn:active {
+        transform: scale(0.95);
+    }
+    
+    #gameOverScreen, #levelCompleteScreen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        padding: 20px;
+    }
+    
+    #gameOverScreen {
+        background: rgba(231, 76, 60, 0.95);
+    }
+    
+    #levelCompleteScreen {
+        background: rgba(46, 204, 113, 0.95);
+    }
+    
+    #gameOverScreen h2, #levelCompleteScreen h2 {
+        color: white;
+        font-size: 42px;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    #gameOverScreen p, #levelCompleteScreen p {
+        color: white;
+        font-size: 20px;
+        margin-bottom: 15px;
+    }
+    
+    .hidden {
+        display: none !important;
+    }
+    
+    #swipeIndicator {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 16px;
+        text-align: center;
+        z-index: 50;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 0.5; }
+        50% { opacity: 1; }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="header">
+            <div id="stats">
+                <span id="level">Level: 1</span>
+                <span id="score">Score: 0</span>
+            </div>
+            <div id="health">❤️❤️❤️</div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="swipeIndicator" class="hidden">
+            Swipe ← → to move<br>
+            Tap to attack! ⚔️
+        </div>
+
+```
+    <div id="startScreen">
+        <h1>🌉 Sam's Bridges</h1>
+        <p>
+            Help Samantha cross the dangerous bridges!<br><br>
+            <strong>Swipe LEFT/RIGHT</strong> to dodge<br>
+            <strong>TAP</strong> to attack enemies<br><br>
+            Collect gems 💎 and defeat monsters!
+        </p>
+        <button class="btn" id="startBtn">Start Adventure</button>
+    </div>
+    
+    <div id="gameOverScreen" class="hidden">
+        <h2>Game Over!</h2>
+        <p id="finalScore">Score: 0</p>
+        <p id="finalLevel">Level: 1</p>
+        <button class="btn" id="restartBtn">Try Again</button>
+    </div>
+    
+    <div id="levelCompleteScreen" class="hidden">
+        <h2>🎉 Bridge Crossed!</h2>
+        <p id="levelScore">Score: 0</p>
+        <button class="btn" id="nextLevelBtn">Next Bridge</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size
+    function resizeCanvas() {
+        const header = document.getElementById('header');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight - header.offsetHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Game state
+    let gameState = 'menu';
+    let level = 1;
+    let score = 0;
+    let health = 3;
+    
+    // Player
+    let player = {
+        x: 0,
+        y: 0,
+        width: 40,
+        height: 40,
+        lane: 1, // 0=left, 1=center, 2=right
+        targetLane: 1,
+        color: '#FF69B4',
+        speed: 8
+    };
+    
+    // Bridge
+    let bridge = {
+        y: 0,
+        speed: 3,
+        laneWidth: 0,
+        leftX: 0
+    };
+    
+    // Game objects
+    let enemies = [];
+    let gems = [];
+    let attacks = [];
+    let particles = [];
+    
+    // Touch controls
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const SWIPE_THRESHOLD = 50;
+    
+    function initGame() {
+        level = 1;
+        score = 0;
+        health = 3;
+        updateUI();
+        startLevel();
+    }
+    
+    function startLevel() {
+        bridge.y = 0;
+        bridge.speed = 3 + (level * 0.5);
+        bridge.laneWidth = canvas.width / 3;
+        bridge.leftX = 0;
+        
+        player.lane = 1;
+        player.targetLane = 1;
+        player.x = canvas.width / 2 - player.width / 2;
+        player.y = canvas.height - 150;
+        
+        enemies = [];
+        gems = [];
+        attacks = [];
+        particles = [];
+        
+        gameState = 'playing';
+        document.getElementById('swipeIndicator').classList.remove('hidden');
+        
+        setTimeout(() => {
+            document.getElementById('swipeIndicator').classList.add('hidden');
+        }, 3000);
+    }
+    
+    function updateUI() {
+        document.getElementById('level').textContent = `Level: ${level}`;
+        document.getElementById('score').textContent = `Score: ${score}`;
+        document.getElementById('health').textContent = '❤️'.repeat(health);
+    }
+    
+    function spawnEnemy() {
+        if (Math.random() < 0.02 + level * 0.005) {
+            const lane = Math.floor(Math.random() * 3);
+            enemies.push({
+                x: bridge.leftX + lane * bridge.laneWidth + bridge.laneWidth / 2 - 20,
+                y: -50,
+                width: 40,
+                height: 40,
+                lane: lane,
+                type: Math.random() > 0.7 ? 'strong' : 'normal',
+                health: Math.random() > 0.7 ? 2 : 1
+            });
+        }
+    }
+    
+    function spawnGem() {
+        if (Math.random() < 0.015) {
+            const lane = Math.floor(Math.random() * 3);
+            gems.push({
+                x: bridge.leftX + lane * bridge.laneWidth + bridge.laneWidth / 2 - 15,
+                y: -30,
+                width: 30,
+                height: 30,
+                lane: lane
+            });
+        }
+    }
+    
+    function createParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() - 0.5) * 8,
+                vy: (Math.random() - 0.5) * 8,
+                color: color,
+                life: 30,
+                size: Math.random() * 5 + 2
+            });
+        }
+    }
+    
+    function attack() {
+        attacks.push({
+            x: player.x + player.width / 2,
+            y: player.y,
+            width: 60,
+            height: 80,
+            life: 10
+        });
+    }
+    
+    function updatePlayer() {
+        // Smooth lane movement
+        const targetX = bridge.leftX + player.targetLane * bridge.laneWidth + bridge.laneWidth / 2 - player.width / 2;
+        const dx = targetX - player.x;
+        if (Math.abs(dx) > 1) {
+            player.x += dx * 0.2;
+        } else {
+            player.x = targetX;
+            player.lane = player.targetLane;
+        }
+    }
+    
+    function updateBridge() {
+        bridge.y += bridge.speed;
+        
+        // Check if level complete
+        if (bridge.y > canvas.height * 3) {
+            levelComplete();
+        }
+    }
+    
+    function updateEnemies() {
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const enemy = enemies[i];
+            enemy.y += bridge.speed;
+            
+            // Check collision with player
+            if (enemy.y + enemy.height > player.y &&
+                enemy.y < player.y + player.height &&
+                Math.abs(enemy.x - player.x) < 35) {
+                
+                enemies.splice(i, 1);
+                health--;
+                updateUI();
+                createParticles(enemy.x + 20, enemy.y + 20, '#ff0000', 15);
+                
+                if (health <= 0) {
+                    gameOver();
+                }
+                continue;
+            }
+            
+            // Check collision with attacks
+            let hit = false;
+            for (let j = attacks.length - 1; j >= 0; j--) {
+                const atk = attacks[j];
+                if (atk.y < enemy.y + enemy.height &&
+                    atk.y + atk.height > enemy.y &&
+                    Math.abs(atk.x - enemy.x) < 40) {
+                    
+                    enemy.health--;
+                    attacks.splice(j, 1);
+                    
+                    if (enemy.health <= 0) {
+                        enemies.splice(i, 1);
+                        score += enemy.type === 'strong' ? 20 : 10;
+                        updateUI();
+                        createParticles(enemy.x + 20, enemy.y + 20, '#ffff00', 20);
+                        hit = true;
+                    }
+                    break;
+                }
+            }
+            
+            if (hit) continue;
+            
+            // Remove off-screen enemies
+            if (enemy.y > canvas.height + 50) {
+                enemies.splice(i, 1);
+            }
+        }
+    }
+    
+    function updateGems() {
+        for (let i = gems.length - 1; i >= 0; i--) {
+            const gem = gems[i];
+            gem.y += bridge.speed;
+            
+            // Check collision with player
+            if (gem.y + gem.height > player.y &&
+                gem.y < player.y + player.height &&
+                Math.abs(gem.x - player.x) < 35) {
+                
+                gems.splice(i, 1);
+                score += 5;
+                updateUI();
+                createParticles(gem.x + 15, gem.y + 15, '#00ffff', 12);
+                continue;
+            }
+            
+            // Remove off-screen gems
+            if (gem.y > canvas.height + 50) {
+                gems.splice(i, 1);
+            }
+        }
+    }
+    
+    function updateAttacks() {
+        for (let i = attacks.length - 1; i >= 0; i--) {
+            attacks[i].y -= 10;
+            attacks[i].life--;
+            
+            if (attacks[i].life <= 0 || attacks[i].y < -100) {
+                attacks.splice(i, 1);
+            }
+        }
+    }
+    
+    function updateParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+            
+            if (p.life <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+    }
+    
+    function drawBridge() {
+        // Water on sides
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Bridge background
+        const bridgeGradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+        bridgeGradient.addColorStop(0, '#8B4513');
+        bridgeGradient.addColorStop(0.5, '#A0522D');
+        bridgeGradient.addColorStop(1, '#8B4513');
+        ctx.fillStyle = bridgeGradient;
+        ctx.fillRect(bridge.leftX, 0, canvas.width, canvas.height);
+        
+        // Lane dividers
+        ctx.strokeStyle = 'rgba(139, 69, 19, 0.5)';
+        ctx.lineWidth = 3;
+        for (let i = 1; i < 3; i++) {
+            const x = bridge.leftX + i * bridge.laneWidth;
+            ctx.setLineDash([20, 15]);
+            ctx.beginPath();
+            ctx.moveTo(x, (bridge.y % 35) - 35);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        
+        // Bridge planks
+        ctx.strokeStyle = 'rgba(101, 67, 33, 0.3)';
+        ctx.lineWidth = 2;
+        for (let y = (bridge.y % 40) - 40; y < canvas.height; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(bridge.leftX, y);
+            ctx.lineTo(bridge.leftX + canvas.width, y);
+            ctx.stroke();
+        }
+        
+        // Rope railings
+        ctx.strokeStyle = '#654321';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bridge.leftX, 0);
+        ctx.lineTo(bridge.leftX, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bridge.leftX + canvas.width, 0);
+        ctx.lineTo(bridge.leftX + canvas.width, canvas.height);
+        ctx.stroke();
+        
+        // Water waves
+        ctx.fillStyle = 'rgba(100, 149, 237, 0.3)';
+        for (let i = 0; i < 3; i++) {
+            const waveY = (bridge.y * 0.5 + i * 100) % canvas.height;
+            ctx.beginPath();
+            ctx.ellipse(bridge.leftX - 30, waveY, 40, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(bridge.leftX + canvas.width + 30, waveY + 50, 40, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    
+    function drawPlayer() {
+        // Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(player.x + player.width / 2, player.y + player.height + 5, player.width * 0.4, player.height * 0.15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Body
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        ctx.arc(player.x + player.width / 2, player.y + player.height * 0.6, player.width * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Head
+        ctx.fillStyle = '#FFE4C4';
+        ctx.beginPath();
+        ctx.arc(player.x + player.width / 2, player.y + player.height * 0.25, player.width * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Hair
+        ctx.fillStyle = '#8B4513';
+        ctx.beginPath();
+        ctx.arc(player.x + player.width / 2 - 8, player.y + player.height * 0.18, player.width * 0.22, 0, Math.PI * 2);
+        ctx.arc(player.x + player.width / 2 + 8, player.y + player.height * 0.18, player.width * 0.22, 0, Math.PI * 2);
+        ctx.arc(player.x + player.width / 2, player.y + player.height * 0.12, player.width * 0.25, 0, Math.PI);
+        ctx.fill();
+        
+        // Eyes
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(player.x + player.width / 2 - 6, player.y + player.height * 0.25, 2, 0, Math.PI * 2);
+        ctx.arc(player.x + player.width / 2 + 6, player.y + player.height * 0.25, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    
+    function drawEnemies() {
+        enemies.forEach(enemy => {
+            const isStrong = enemy.type === 'strong';
+            const color = isStrong ? '#8B008B' : '#DC143C';
+            
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(enemy.x + 20, enemy.y + enemy.height + 3, 15, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Body
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(enemy.x + 20, enemy.y + 25, 18, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eyes (angry)
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(enemy.x + 14, enemy.y + 22, 4, 0, Math.PI * 2);
+            ctx.arc(enemy.x + 26, enemy.y + 22, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(enemy.x + 14, enemy.y + 22, 2, 0, Math.PI * 2);
+            ctx.arc(enemy.x + 26, enemy.y + 22, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Horns for strong enemies
+            if (isStrong) {
+                ctx.fillStyle = '#4B0082';
+                ctx.beginPath();
+                ctx.moveTo(enemy.x + 10, enemy.y + 10);
+                ctx.lineTo(enemy.x + 8, enemy.y);
+                ctx.lineTo(enemy.x + 14, enemy.y + 8);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(enemy.x + 30, enemy.y + 10);
+                ctx.lineTo(enemy.x + 32, enemy.y);
+                ctx.lineTo(enemy.x + 26, enemy.y + 8);
+                ctx.fill();
+            }
+            
+            // Health indicator
+            if (enemy.health > 1) {
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(enemy.x + 5, enemy.y - 5, 30, 3);
+                ctx.fillStyle = '#00ff00';
+                ctx.fillRect(enemy.x + 5, enemy.y - 5, 30 * (enemy.health / 2), 3);
+            }
+        });
+    }
+    
+    function drawGems() {
+        gems.forEach(gem => {
+            const time = Date.now() * 0.01;
+            const glow = Math.sin(time) * 0.3 + 0.7;
+            
+            // Glow
+            ctx.save();
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = '#00FFFF';
+            ctx.beginPath();
+            ctx.arc(gem.x + 15, gem.y + 15, 20 * glow, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            // Diamond shape
+            ctx.fillStyle = '#00CED1';
+            ctx.beginPath();
+            ctx.moveTo(gem.x + 15, gem.y);
+            ctx.lineTo(gem.x + 30, gem.y + 15);
+            ctx.lineTo(gem.x + 15, gem.y + 30);
+            ctx.lineTo(gem.x, gem.y + 15);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Shine
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(gem.x + 10, gem.y + 10, 4, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+    
+    function drawAttacks() {
+        attacks.forEach(atk => {
+            ctx.save();
+            ctx.globalAlpha = atk.life / 10;
+            
+            // Sword slash effect
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(atk.x, atk.y, 30, -Math.PI / 4, Math.PI / 4);
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            ctx.restore();
+        });
+    }
+    
+    function drawParticles() {
+        particles.forEach(p => {
+            ctx.save();
+            ctx.globalAlpha = p.life / 30;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+    
+    function update() {
+        if (gameState !== 'playing') return;
+        
+        updateBridge();
+        updatePlayer();
+        updateEnemies();
+        updateGems();
+        updateAttacks();
+        updateParticles();
+        
+        spawnEnemy();
+        spawnGem();
+    }
+    
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (gameState === 'playing') {
+            drawBridge();
+            drawGems();
+            drawEnemies();
+            drawPlayer();
+            drawAttacks();
+            drawParticles();
+        }
+    }
+    
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+    
+    function levelComplete() {
+        gameState = 'levelComplete';
+        document.getElementById('levelScore').textContent = `Score: ${score}`;
+        document.getElementById('levelCompleteScreen').classList.remove('hidden');
+    }
+    
+    function gameOver() {
+        gameState = 'gameOver';
+        document.getElementById('finalScore').textContent = `Score: ${score}`;
+        document.getElementById('finalLevel').textContent = `Level: ${level}`;
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+    }
+    
+    // Touch controls
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+    });
+    
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+    });
+    
+    canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        if (gameState !== 'playing') return;
+        
+        const touch = e.changedTouches[0];
+        const touchEndX = touch.clientX;
+        const touchEndY = touch.clientY;
+        
+        const deltaX = touchEndX - touchStartX;
+        const deltaY = touchEndY - touchStartY;
+        
+        // Check if it's a swipe or tap
+        if (Math.abs(deltaX) < SWIPE_THRESHOLD && Math.abs(deltaY) < SWIPE_THRESHOLD) {
+            // Tap - attack
+            attack();
+        } else if (Math.abs(deltaX) > Math.abs(deltaY)) {
+            // Horizontal swipe
+            if (deltaX > SWIPE_THRESHOLD && player.targetLane < 2) {
+                player.targetLane++;
+            } else if (deltaX < -SWIPE_THRESHOLD && player.targetLane > 0) {
+                player.targetLane--;
+            }
+        }
+    });
+    
+    // Button handlers
+    document.getElementById('startBtn').addEventListener('click', () => {
+        document.getElementById('startScreen').classList.add('hidden');
+        initGame();
+    });
+    
+    document.getElementById('nextLevelBtn').addEventListener('click', () => {
+        level++;
+        document.getElementById('levelCompleteScreen').classList.add('hidden');
+        updateUI();
+        startLevel();
+    });
+    
+    document.getElementById('restartBtn').addEventListener('click', () => {
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        initGame();
+    });
+    
+    // Start game loop
+    gameLoop();
+</script>
+```
+
+</body>
+</html>
